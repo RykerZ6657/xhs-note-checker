@@ -2,6 +2,9 @@
 const $ = id => document.getElementById(id);
 const draftKey = "xhs-checker.draft.v1";
 const categories = [...new Set(NoteChecker.words.map(entry => entry.category))];
+const dictionaryKey = "xhs-checker.dictionary.v1";
+let customWords = [];
+let scan = NoteChecker.scan;
 let previous = null;
 
 function draft() {
@@ -21,7 +24,7 @@ function save() {
 }
 function badge(text, category) {
   const mark = document.createElement("mark");
-  mark.className = "tone" + categories.indexOf(category);
+  mark.className = category === "自定义" ? "custom-tone" : "tone" + categories.indexOf(category);
   mark.title = category;
   mark.textContent = text;
   return mark;
@@ -39,8 +42,14 @@ function preview(id, text, hits, placeholder) {
 }
 function render() {
   const { title, body } = draft();
-  const titleHits = NoteChecker.scan(title);
-  const bodyHits = NoteChecker.scan(body);
+  const titleHits = scan(title);
+  const bodyHits = scan(body);
+  const tips = NoteChecker.titleTips(title);
+  $("titleTips").replaceChildren(...(tips.length ? tips : ["暂无标题建议"]).map(text => {
+    const item = document.createElement("li");
+    item.textContent = text;
+    return item;
+  }));
   const stats = NoteChecker.stats(body);
   for (const [id, count, limit] of [
     ["titleCount", Array.from(title).length, 20], ["bodyCount", stats.characters, 1000]
@@ -54,8 +63,9 @@ function render() {
   const hits = [...titleHits, ...bodyHits];
   const grouped = new Map();
   for (const hit of hits) {
-    if (!grouped.has(hit.word)) grouped.set(hit.word, { ...hit, count: 0 });
-    grouped.get(hit.word).count++;
+    const key = JSON.stringify([hit.category, hit.word]);
+    if (!grouped.has(key)) grouped.set(key, { ...hit, count: 0 });
+    grouped.get(key).count++;
   }
   $("status").textContent = hits.length ? "发现 " + grouped.size + " 个敏感词，共 " + hits.length + " 处" : "未发现常见敏感词";
   $("status").classList.toggle("warn", hits.length > 0);
@@ -93,7 +103,7 @@ for (const id of ["title", "body"]) {
 }
 $("replace").onclick = () => {
   previous = draft();
-  fill({ title: NoteChecker.replace(previous.title), body: NoteChecker.replace(previous.body) });
+  fill({ title: NoteChecker.replace(previous.title, scan), body: NoteChecker.replace(previous.body, scan) });
   update("已替换，请核对改写后的语意。");
 };
 $("undo").onclick = () => {
@@ -139,4 +149,50 @@ try {
 } catch {
   $("saved").textContent = "未能读取本机草稿";
 }
-render();
+function refreshDictionary() {
+  scan = NoteChecker.buildScanner(customWords.map(entry => ({ ...entry, category: "自定义" })));
+  $("customList").replaceChildren(...customWords.map(({ word, suggestion }, index) => {
+    const item = document.createElement("li");
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "删除";
+    remove.setAttribute("aria-label", "删除词条 " + word);
+    remove.onclick = () => {
+      customWords.splice(index, 1);
+      saveDictionary();
+    };
+    item.append(word + (suggestion ? " → " + suggestion : ""), remove);
+    return item;
+  }));
+  render();
+}
+function saveDictionary() {
+  try {
+    localStorage.setItem(dictionaryKey, JSON.stringify(customWords));
+    $("wordNotice").textContent = "词库已保存到本机";
+  } catch {
+    $("wordNotice").textContent = "本机存储不可用，词库更改仅在当前页面生效";
+  }
+  refreshDictionary();
+}
+$("wordForm").onsubmit = event => {
+  event.preventDefault();
+  const word = $("customWord").value.trim();
+  if (!word || customWords.some(entry => entry.word.toLowerCase() === word.toLowerCase())) {
+    $("wordNotice").textContent = word ? "词库中已有这个词" : "请输入要添加的词";
+    $("customWord").focus();
+    return;
+  }
+  customWords.push({ word, suggestion: $("customSuggestion").value.trim() });
+  $("wordForm").reset();
+  saveDictionary();
+  $("customWord").focus();
+};
+try {
+  const stored = JSON.parse(localStorage.getItem(dictionaryKey));
+  if (Array.isArray(stored)) customWords = stored.filter(entry =>
+    entry && typeof entry.word === "string" && entry.word.trim() && typeof entry.suggestion === "string");
+} catch {
+  $("wordNotice").textContent = "未能读取本机词库";
+}
+refreshDictionary();

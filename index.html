@@ -2,6 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="发布前在本机检查小红书笔记的标题、字数和敏感词，支持自定义词库与原文高亮。">
+<meta property="og:title" content="小红书笔记发布前检查">
+<meta property="og:description" content="发布前在本机检查小红书笔记的标题、字数和敏感词，支持自定义词库与原文高亮。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rykerz6657.github.io/xhs-note-checker/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ed2344'/%3E%3Cpath d='m8 16 5 5 11-11' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <title>小红书笔记发布前检查</title><link rel="stylesheet" href="style.css">
 <script defer src="words.js"></script><script defer src="app.js"></script>
 </head>
@@ -18,8 +24,13 @@
 <textarea id="body" placeholder="从这里开始写正文，可以添加 #话题 和表情…"></textarea>
 <small>按字符计，与 App 内计数可能略有差异</small>
 <div class="actions"><button id="replace" class="primary" disabled>一键替换建议词</button><button id="undo" hidden>撤销替换</button><button id="copy">复制标题+正文</button><button id="clear">清空</button></div>
-<p id="notice" role="status"></p></section>
+<p id="notice" role="status"></p>
+<details class="dictionary"><summary>我的词库</summary>
+<form id="wordForm"><label>词<input id="customWord" required></label>
+<label>替换建议（可选）<input id="customSuggestion"></label><button>添加</button></form>
+<ul id="customList"></ul><small id="wordNotice" role="status"></small></details></section>
 <section class="card results"><h2>检查结果</h2><p id="status" role="status"></p>
+<h3>标题建议</h3><ul id="titleTips"></ul>
 <h3>正文统计</h3><div class="stats"><div><b id="tags">0</b>话题标签</div><div><b id="emoji">0</b>表情符号</div><div><b id="paragraphs">0</b>段落</div></div>
 <h3>命中清单</h3><div id="list"></div></section>
 <section class="card preview"><h2>高亮预览</h2><div id="previewTitle"></div><div id="previewBody"></div></section>
