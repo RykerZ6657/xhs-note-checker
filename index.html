@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小红书笔记发布前检查</title><link rel="stylesheet" href="style.css">
+<script defer src="words.js"></script><script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap brand"><i class="book" aria-hidden="true"></i>笔记工作台<span id="saved">草稿仅保存在本机</span></div></header>
+<main class="wrap">
+<h1>小红书笔记<span>发布前检查</span></h1>
+<p class="intro">写下笔记，实时核对字数、话题和敏感用词。</p>
+<div class="layout">
+<section class="card editor"><h2>笔记编辑</h2>
+<div class="field"><label for="title">标题</label><output id="titleCount" for="title">0 / 20</output></div>
+<input id="title" placeholder="写一个笔记标题…" autocomplete="off">
+<div class="field"><label for="body">正文</label><output id="bodyCount" for="body">0 / 1000</output></div>
+<textarea id="body" placeholder="从这里开始写正文，可以添加 #话题 和表情…"></textarea>
+<small>按字符计，与 App 内计数可能略有差异</small>
+<div class="actions"><button id="replace" class="primary" disabled>一键替换建议词</button><button id="undo" hidden>撤销替换</button><button id="copy">复制标题+正文</button><button id="clear">清空</button></div>
+<p id="notice" role="status"></p></section>
+<section class="card results"><h2>检查结果</h2><p id="status" role="status"></p>
+<h3>正文统计</h3><div class="stats"><div><b id="tags">0</b>话题标签</div><div><b id="emoji">0</b>表情符号</div><div><b id="paragraphs">0</b>段落</div></div>
+<h3>命中清单</h3><div id="list"></div></section>
+<section class="card preview"><h2>高亮预览</h2><div id="previewTitle"></div><div id="previewBody"></div></section>
+</div>
+</main><footer class="wrap"><span>词库为常见经验整理，不代表平台官方规则，仅供参考。</span><span>作者其他作品 · <a href="#">更多工具（敬请期待）</a></span></footer>
+</body></html>
