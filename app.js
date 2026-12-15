@@ -10,9 +10,18 @@ let previous = null;
 function draft() {
   return { title: $("title").value, body: $("body").value };
 }
+function resizeBody() {
+  if (!window.matchMedia("(max-width: 720px)").matches) return;
+  const body = $("body");
+  body.style.removeProperty("--body-height");
+  const border = body.offsetHeight - body.clientHeight;
+  body.style.setProperty("--body-height", body.scrollHeight + border + "px");
+}
+window.addEventListener("resize", resizeBody);
 function fill(value) {
   $("title").value = value.title;
   $("body").value = value.body;
+  resizeBody();
 }
 function save() {
   try {
@@ -95,6 +104,7 @@ function update(message = "") {
   render();
   $("notice").textContent = message;
 }
+$("body").addEventListener("input", resizeBody);
 for (const id of ["title", "body"]) {
   $(id).addEventListener("input", () => {
     previous = null;
