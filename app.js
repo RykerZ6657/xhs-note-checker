@@ -31,10 +31,12 @@ function save() {
     $("saved").textContent = "本机存储不可用，请复制留存";
   }
 }
-function badge(text, category) {
+const levelNames = { high: "建议修改", low: "留意语境" };
+function badge(text, { category, level }) {
   const mark = document.createElement("mark");
   mark.className = category === "自定义" ? "custom-tone" : "tone" + categories.indexOf(category);
-  mark.title = category;
+  mark.classList.add(level);
+  mark.title = levelNames[level] + " · " + category;
   mark.textContent = text;
   return mark;
 }
@@ -44,7 +46,7 @@ function preview(id, text, hits, placeholder) {
   area.classList.toggle("empty", !text);
   let end = 0;
   for (const hit of hits) {
-    area.append(text.slice(end, hit.start), badge(hit.text, hit.category));
+    area.append(text.slice(end, hit.start), badge(hit.text, hit));
     end = hit.start + hit.text.length;
   }
   area.append(text.slice(end) || (!text ? placeholder : ""));
@@ -70,30 +72,44 @@ function render() {
   preview("previewTitle", title, titleHits, "标题预览");
   preview("previewBody", body, bodyHits, "正文预览");
   const hits = [...titleHits, ...bodyHits];
-  const grouped = new Map();
+  const groups = { high: new Map(), low: new Map() };
+  const counts = { high: 0, low: 0 };
   for (const hit of hits) {
+    counts[hit.level]++;
+    const grouped = groups[hit.level];
     const key = JSON.stringify([hit.category, hit.word]);
     if (!grouped.has(key)) grouped.set(key, { ...hit, count: 0 });
     grouped.get(key).count++;
   }
-  $("status").textContent = hits.length ? "发现 " + grouped.size + " 个敏感词，共 " + hits.length + " 处" : "未发现常见敏感词";
-  $("status").classList.toggle("warn", hits.length > 0);
+  $("status").textContent = !hits.length ? "未发现常见敏感词" : "建议修改 " + counts.high + " 处 · 留意语境 " + counts.low + " 处";
+  $("status").classList.toggle("warn", counts.high > 0);
+  $("status").classList.toggle("info", !counts.high && counts.low > 0);
   $("list").replaceChildren();
   if (!hits.length) {
     const empty = document.createElement("span");
     empty.className = "empty";
-    empty.textContent = "暂无命中记录";
+    empty.textContent = "未发现常见敏感词";
     $("list").append(empty);
   }
-  for (const hit of grouped.values()) {
-    const row = document.createElement("div");
-    row.className = "hit";
-    const label = document.createElement("span");
-    label.textContent = hit.category + " · " + hit.count + " 次";
-    const tip = document.createElement("small");
-    tip.textContent = hit.suggestion ? "建议替换为「" + hit.suggestion + "」" : "建议按实际情况手动改写";
-    row.append(badge(hit.word, hit.category), label, tip);
-    $("list").append(row);
+  for (const level of ["high", "low"]) {
+    if (!counts[level]) continue;
+    const heading = document.createElement("h4");
+    heading.className = level;
+    heading.textContent = levelNames[level] + " · " + counts[level] + " 处";
+    $("list").append(heading);
+    for (const hit of groups[level].values()) {
+      const row = document.createElement("div");
+      row.className = "hit";
+      const label = document.createElement("span");
+      label.textContent = hit.category + " · " + hit.count + " 次";
+      row.append(badge(hit.word, hit), label);
+      if (hit.suggestion || level === "high") {
+        const tip = document.createElement("small");
+        tip.textContent = hit.suggestion ? "建议替换为「" + hit.suggestion + "」" : "建议按实际情况手动改写";
+        row.append(tip);
+      }
+      $("list").append(row);
+    }
   }
   $("replace").disabled = !hits.some(hit => hit.suggestion);
   $("undo").hidden = !previous;
